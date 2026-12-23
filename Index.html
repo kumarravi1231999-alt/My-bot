@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>क्विज मिनी ऐप</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 20px; text-align: center; background: #f4f6f9; }
+    h3 { color: #333; }
+    button { display: block; width: 100%; margin: 10px 0; padding: 12px; font-size: 16px; border: none; border-radius: 8px; background: #fff; cursor: pointer; border: 1px solid #ddd; }
+    button:hover { background: #eef1f5; }
+    #result { display:none; margin-top: 20px; padding: 15px; background: #fff; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h3 id="question">प्रश्न लोड हो रहा है...</h3>
+    <div id="options"></div>
+    <div id="result">
+      <p id="scoreText"></p>
+      <button onclick="sendResult()" style="background:#0088cc; color:#fff;">बॉट को परिणाम भेजें</button>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      { q: "भारत की राजधानी क्या है?", options: ["मुंबई", "नई दिल्ली", "कोलकाता"], answer: 1 },
+      { q: "सूर्य किस दिशा में उगता है?", options: ["पूर्व", "पश्चिम", "उत्तर"], answer: 0 }
+    ];
+    let currentQ = 0, score = 0;
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    function showQuestion() {
+      if (currentQ >= questions.length) {
+        document.getElementById("question").style.display = "none";
+        document.getElementById("options").style.display = "none";
+        document.getElementById("result").style.display = "block";
+        document.getElementById("scoreText").innerText = `आपका स्कोर: ${score}/${questions.length}`;
+        return;
+      }
+      const qData = questions[currentQ];
+      document.getElementById("question").innerText = qData.q;
+      const optDiv = document.getElementById("options");
+      optDiv.innerHTML = "";
+      qData.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.innerText = opt;
+        btn.onclick = () => {
+          if (idx === qData.answer) score++;
+          currentQ++;
+          showQuestion();
+        };
+        optDiv.appendChild(btn);
+      });
+    }
+
+    function sendResult() {
+      tg.sendData(JSON.stringify({ score, total: questions.length }));
+      tg.close();
+    }
+
+    showQuestion();
+  </script>
+</body>
+</html>
