@@ -7,7 +7,8 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     body { font-family: sans-serif; padding: 20px; text-align: center; background: #f4f6f9; }
-    h3 { color: #333; }
+    h3 { color: #333; white-space: pre-line; }
+    #info { color: #666; font-size: 14px; }
     button { display: block; width: 100%; margin: 10px 0; padding: 12px; font-size: 16px; border: none; border-radius: 8px; background: #fff; cursor: pointer; border: 1px solid #ddd; }
     button:hover { background: #eef1f5; }
     #result { display:none; margin-top: 20px; padding: 15px; background: #fff; border-radius: 8px; }
@@ -15,6 +16,7 @@
 </head>
 <body>
   <div id="app">
+    <p id="info"></p>
     <h3 id="question">प्रश्न लोड हो रहा है...</h3>
     <div id="options"></div>
     <div id="result">
@@ -23,11 +25,51 @@
     </div>
   </div>
 
+  <script src="questions.js"></script>
   <script>
-    const questions = [
-      { q: "भारत की राजधानी क्या है?", options: ["मुंबई", "नई दिल्ली", "कोलकाता"], answer: 1 },
-      { q: "सूर्य किस दिशा में उगता है?", options: ["पूर्व", "पश्चिम", "उत्तर"], answer: 0 }
+    const AR_OPTIONS = [
+      "कथन और कारण दोनों सही हैं, और कारण कथन की सही व्याख्या है",
+      "कथन और कारण दोनों सही हैं, पर कारण कथन की सही व्याख्या नहीं है",
+      "कथन सही है, कारण गलत है",
+      "कथन गलत है, कारण सही है"
     ];
+    const LETTERS = ["A", "B", "C", "D"];
+
+    function shuffle(list) {
+      const a = [...list];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function mcq([q, ...opts]) {
+      const options = shuffle(opts);
+      return { type: "बहुविकल्पीय", q, options, answer: options.indexOf(opts[0]) };
+    }
+
+    function assertion([a, r, answer]) {
+      return { type: "कथन-कारण", q: `कथन (A): ${a}\n\nकारण (R): ${r}`, options: AR_OPTIONS, answer };
+    }
+
+    function matching(pairs) {
+      // order[n] = स्तंभ II के स्थान n पर कौन-से जोड़े का उत्तर है
+      const order = shuffle([0, 1, 2, 3]);
+      const code = perm => perm.map((pos, i) => `${LETTERS[i]}-${pos + 1}`).join(", ");
+      const correct = [0, 1, 2, 3].map(i => order.indexOf(i));
+      const options = new Set([code(correct)]);
+      while (options.size < 4) options.add(code(shuffle(correct)));
+      const list = shuffle([...options]);
+      const q = "सही मिलान चुनिए\n\nस्तंभ I\n" + pairs.map((p, i) => `${LETTERS[i]}. ${p[0]}`).join("\n") +
+        "\n\nस्तंभ II\n" + order.map((i, n) => `${n + 1}. ${pairs[i][1]}`).join("\n");
+      return { type: "मिलान", q, options: list, answer: list.indexOf(code(correct)) };
+    }
+
+    const questions = subjects.flatMap(s =>
+      [...s.mcq.map(mcq), ...s.ar.map(assertion), ...s.match.map(matching)]
+        .map(item => ({ ...item, subject: s.name })));
+    const subjectScores = {};
     let currentQ = 0, score = 0;
     const tg = window.Telegram.WebApp;
     tg.ready();
@@ -37,11 +79,14 @@
       if (currentQ >= questions.length) {
         document.getElementById("question").style.display = "none";
         document.getElementById("options").style.display = "none";
+        document.getElementById("info").style.display = "none";
         document.getElementById("result").style.display = "block";
-        document.getElementById("scoreText").innerText = `आपका स्कोर: ${score}/${questions.length}`;
+        document.getElementById("scoreText").innerText = `आपका स्कोर: ${score}/${questions.length}\n\n` +
+          subjects.map(s => `${s.name}: ${subjectScores[s.name] || 0}/${s.mcq.length + s.ar.length + s.match.length}`).join("\n");
         return;
       }
       const qData = questions[currentQ];
+      document.getElementById("info").innerText = `${qData.subject} · ${qData.type} · प्रश्न ${currentQ + 1}/${questions.length} (1 अंक)`;
       document.getElementById("question").innerText = qData.q;
       const optDiv = document.getElementById("options");
       optDiv.innerHTML = "";
@@ -49,9 +94,13 @@
         const btn = document.createElement("button");
         btn.innerText = opt;
         btn.onclick = () => {
-          if (idx === qData.answer) score++;
+          if (idx === qData.answer) {
+            score++;
+            subjectScores[qData.subject] = (subjectScores[qData.subject] || 0) + 1;
+          }
           currentQ++;
           showQuestion();
+          window.scrollTo(0, 0);
         };
         optDiv.appendChild(btn);
       });
