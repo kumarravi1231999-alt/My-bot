@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Study Adda GS Gaya — 100 अंक का सेट</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;700&display=block">
+  <style>
+    body { font-family: "Noto Sans Devanagari", sans-serif; max-width: 820px; margin: 0 auto; padding: 20px; color: #111; font-size: 14px; line-height: 1.5; }
+    header { text-align: center; border-bottom: 2px solid #111; padding-bottom: 8px; }
+    h1 { margin: 0; font-size: 24px; }
+    h2 { font-size: 17px; background: #eee; padding: 4px 8px; break-after: avoid; }
+    .q { break-inside: avoid; margin: 0 0 14px; }
+    .q p { margin: 0 0 4px; white-space: pre-line; }
+    .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; padding-left: 20px; }
+    table { border-collapse: collapse; width: 100%; margin: 4px 0; }
+    td, th { border: 1px solid #999; padding: 2px 8px; text-align: left; width: 50%; }
+    #key { break-before: page; }
+    #grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    #grid span { border: 1px solid #bbb; padding: 2px 8px; }
+    #print { padding: 10px 16px; font-size: 15px; margin-top: 12px; }
+    @page { size: A4; margin: 14mm; }
+    @media print { body { padding: 0; font-size: 12px; } #print { display: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Study Adda GS Gaya</h1>
+    <p>सामान्य अध्ययन अभ्यास सेट: कथन-कारण और मिलान (NCERT + करंट अफेयर्स 2026)<br>
+    पूर्णांक: 100 · प्रश्न: 100 · प्रत्येक प्रश्न 1 अंक</p>
+    <p>नाम: ____________________ &nbsp; रोल नं.: __________ &nbsp; प्राप्तांक: ______</p>
+  </header>
+  <button id="print" onclick="window.print()">प्रिंट करें / PDF सेव करें</button>
+  <p><b>कथन-कारण वाले प्रश्नों के विकल्प:</b></p>
+  <div id="arKey"></div>
+  <main id="paper"></main>
+  <section id="key"><h2>उत्तर कुंजी — Study Adda GS Gaya</h2><div id="grid"></div></section>
+
+  <script src="gs-gaya.js"></script>
+  <script src="quiz-core.js"></script>
+  <script>
+    const el = (tag, text, parent) => {
+      const node = document.createElement(tag);
+      if (text) node.textContent = text;
+      parent.appendChild(node);
+      return node;
+    };
+    AR_OPTIONS.forEach((o, i) => el("div", `(${LETTERS[i]}) ${o}`, document.getElementById("arKey")));
+
+    const paper = document.getElementById("paper");
+    let subject;
+    gsGayaQuestions().forEach((q, n) => {
+      if (q.subject !== subject) el("h2", subject = q.subject, paper);
+      const box = el("div", "", paper);
+      box.className = "q";
+      if (q.type === "मिलान") {
+        el("p", `${n + 1}. सही मिलान चुनिए`, box);
+        const [left, right] = q.q.split("स्तंभ I\n")[1].split("\n\nस्तंभ II\n").map(part => part.split("\n"));
+        const table = el("table", "", box);
+        const head = el("tr", "", table);
+        el("th", "स्तंभ I", head);
+        el("th", "स्तंभ II", head);
+        left.forEach((item, i) => {
+          const row = el("tr", "", table);
+          el("td", item, row);
+          el("td", right[i], row);
+        });
+        const opts = el("div", "", box);
+        opts.className = "opts";
+        q.options.forEach((o, i) => el("div", `(${LETTERS[i]}) ${o}`, opts));
+      } else {
+        el("p", `${n + 1}. ${q.q.replace("\n\n", "\n")}`, box);
+        el("div", "(A)   (B)   (C)   (D)", box).className = "opts";
+      }
+      el("span", `${n + 1}. (${LETTERS[q.answer]})`, document.getElementById("grid"));
+    });
+  </script>
+</body>
+</html>
